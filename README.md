@@ -1,6 +1,10 @@
 <div align="center">
 
-<img src="assets/banner.svg" width="880" alt="AI Account Switcher: Codex 와 Claude 계정을 트레이에서 골라 바꾸고 계정별 사용량을 보여 준다">
+<a href="assets/intro.mp4">
+  <img src="assets/intro.webp" width="880" alt="AI Account Switcher 사용 예시. Windows 트레이에서 Codex 계정별 사용량과 초기화 시각을 확인하고 개인 계정에서 회사 계정으로 전환한다.">
+</a>
+
+[16초 소개 영상 보기 (MP4 · 소리 포함)](assets/intro.mp4)
 
 [![최신 릴리즈](https://img.shields.io/github/v/release/logsim5295/AI-Account-Switcher)](https://github.com/logsim5295/AI-Account-Switcher/releases/latest)
 [![다운로드 수](https://img.shields.io/github/downloads/logsim5295/AI-Account-Switcher/total)](https://github.com/logsim5295/AI-Account-Switcher/releases)
