@@ -97,6 +97,20 @@ internal sealed class TrayApp : ApplicationContext
         _settings = new PanelSettings(Path.Combine(codex.DataDir, "settings.json"));
         _flyout = new Flyout(_settings);
 
+        // Windows 시작 시 실행은 처음 한 번 기본으로 켠다. 그 뒤에 끈 선택은 건드리지 않는다.
+        if (!_settings.AutoStartSet)
+        {
+            try
+            {
+                SetAutoStart(true);
+                _settings.AutoStartSet = true;
+            }
+            catch (Exception ex) when (ex is System.Security.SecurityException or UnauthorizedAccessException or IOException)
+            {
+                AppLog.Write($"[설정] Windows 시작 시 실행 기본 등록 실패 {ex.Message}");
+            }
+        }
+
         // 왼쪽 · 오른쪽 어느 쪽으로 눌러도 패널을 연다
         _tray = new NotifyIcon { Visible = true };
         _tray.MouseUp += (_, e) =>

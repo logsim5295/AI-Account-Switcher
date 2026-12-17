@@ -128,11 +128,12 @@ internal sealed class PanelSettings
 {
     private readonly string _path;
     private ThemeMode _mode;
+    private bool _autoStartSet;
 
     public PanelSettings(string path)
     {
         _path = path;
-        _mode = Load(path);
+        (_mode, _autoStartSet) = Load(path);
     }
 
     public ThemeMode Mode
@@ -145,20 +146,38 @@ internal sealed class PanelSettings
         }
     }
 
-    private static ThemeMode Load(string path)
+    /// <summary>
+    /// Windows 시작 시 실행을 처음 한 번 기본으로 켰는지. 켠 뒤에는 사용자가 끈 선택을 그대로 둔다.
+    /// </summary>
+    public bool AutoStartSet
+    {
+        get => _autoStartSet;
+        set
+        {
+            _autoStartSet = value;
+            Save();
+        }
+    }
+
+    private static (ThemeMode Mode, bool AutoStartSet) Load(string path)
     {
         try
         {
             using var doc = JsonDocument.Parse(File.ReadAllBytes(path));
-            return doc.RootElement.ValueKind == JsonValueKind.Object
-                   && doc.RootElement.TryGetProperty("theme", out var theme) && theme.ValueKind == JsonValueKind.String
-                   && Enum.TryParse<ThemeMode>(theme.GetString(), out var mode) && Enum.IsDefined(mode)
-                ? mode
+            var root = doc.RootElement;
+            if (root.ValueKind != JsonValueKind.Object)
+                return (ThemeMode.Auto, false);
+
+            var mode = root.TryGetProperty("theme", out var theme) && theme.ValueKind == JsonValueKind.String
+                       && Enum.TryParse<ThemeMode>(theme.GetString(), out var parsed) && Enum.IsDefined(parsed)
+                ? parsed
                 : ThemeMode.Auto;
+            var autoStartSet = root.TryGetProperty("autoStartSet", out var set) && set.ValueKind == JsonValueKind.True;
+            return (mode, autoStartSet);
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException)
         {
-            return ThemeMode.Auto;
+            return (ThemeMode.Auto, false);
         }
     }
 
@@ -167,7 +186,7 @@ internal sealed class PanelSettings
         try
         {
             Directory.CreateDirectory(Path.GetDirectoryName(_path)!);
-            AccountStore.WriteAtomic(_path, JsonSerializer.SerializeToUtf8Bytes(new { theme = _mode.ToString() }));
+            AccountStore.WriteAtomic(_path, JsonSerializer.SerializeToUtf8Bytes(new { theme = _mode.ToString(), autoStartSet = _autoStartSet }));
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {

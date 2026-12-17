@@ -689,4 +689,19 @@ public sealed class PanelTests : IDisposable
         File.WriteAllText(path, "{\"theme\":\"보라\"");
         Assert.Equal(ThemeMode.Auto, new PanelSettings(path).Mode);
     }
+
+    [Fact]
+    public void Settings_remember_that_start_with_windows_was_turned_on_once()
+    {
+        var path = Path.Combine(_root, "data", "settings.json");
+        Assert.False(new PanelSettings(path).AutoStartSet);
+
+        new PanelSettings(path).AutoStartSet = true;
+        var settings = new PanelSettings(path);
+        Assert.True(settings.AutoStartSet);
+
+        settings.Mode = ThemeMode.Dark;
+        Assert.True(new PanelSettings(path).AutoStartSet);
+        Assert.Equal(ThemeMode.Dark, new PanelSettings(path).Mode);
+    }
 }
