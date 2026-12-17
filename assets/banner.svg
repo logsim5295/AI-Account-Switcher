@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 420" width="1200" height="420" role="img" aria-label="AI Account Switcher: Codex 와 Claude 계정을 메뉴에서 골라 바꾸고 계정별 사용량을 보여 줍니다">
+  <defs>
+    <style>
+      text { font-family: 'Segoe UI', 'Apple SD Gothic Neo', 'Malgun Gothic', 'Noto Sans KR', sans-serif; }
+      .title { font-size: 47px; font-weight: 700; fill: #f0f6fc; }
+      .sub { font-size: 23px; fill: #8b949e; }
+      .head { font-size: 17px; font-weight: 700; fill: #8b949e; }
+      .item { font-size: 21px; fill: #e6edf3; }
+      .usage { font-size: 17px; fill: #8b949e; }
+      .warn { fill: #ff6b6b; }
+      .check { font-size: 21px; fill: #e6edf3; }
+    </style>
+  </defs>
+
+  <rect x="1" y="1" width="1198" height="418" rx="20" fill="#0d1117" stroke="#30363d" stroke-width="2"/>
+
+  <!-- 아이콘: 계정 첫 글자와 사용률 막대 -->
+  <rect x="70" y="56" width="124" height="124" rx="28" fill="#10a37f"/>
+  <text x="132" y="134" text-anchor="middle" font-size="76" font-weight="700" fill="#ffffff">A</text>
+  <rect x="88" y="150" width="88" height="13" rx="3" fill="#000000" fill-opacity="0.38"/>
+  <rect x="88" y="150" width="37" height="13" rx="3" fill="#ffffff"/>
+
+  <text x="68" y="262" class="title">AI Account Switcher</text>
+  <text x="70" y="308" class="sub">Codex 와 Claude 계정을 메뉴에서 골라 바꿉니다.</text>
+  <text x="70" y="342" class="sub">로그아웃도 재로그인도 없이, 계정별 사용량까지.</text>
+
+  <!-- 알림 영역 메뉴 -->
+  <rect x="690" y="28" width="460" height="364" rx="12" fill="#161b22" stroke="#30363d" stroke-width="2"/>
+
+  <text x="748" y="62" class="head">Codex</text>
+  <text x="714" y="96" class="check">✓</text>
+  <text x="748" y="96" class="item">회사 계정   (team)</text>
+  <text x="748" y="121" class="usage">5시간 42% (14:30 초기화)  ·  주간 18%</text>
+  <text x="748" y="158" class="item">개인 계정   (plus)</text>
+  <text x="748" y="183" class="usage"><tspan class="warn">5시간 100% (19:00 초기화)</tspan>  ·  주간 47%</text>
+
+  <line x1="706" y1="203" x2="1134" y2="203" stroke="#30363d" stroke-width="2"/>
+
+  <text x="748" y="234" class="head">Claude</text>
+  <text x="714" y="268" class="check">✓</text>
+  <text x="748" y="268" class="item">회사 계정   (Max)</text>
+  <text x="748" y="293" class="usage">5시간 12% (16:00 초기화)  ·  주간 61%</text>
+  <text x="748" y="330" class="item">개인 계정   (Pro)</text>
+  <text x="748" y="355" class="usage">5시간 3%  ·  주간 9%</text>
+</svg>
