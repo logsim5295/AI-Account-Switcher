@@ -421,6 +421,7 @@ public sealed class PanelTests : IDisposable
     private readonly string _root = Path.Combine(Path.GetTempPath(), "ai-account-switcher-tests", Guid.NewGuid().ToString("N"));
     private readonly string _codexHome;
     private readonly AccountStore _codex;
+    private readonly ClaudeFiles _desktopFiles;
     private readonly ClaudeStore _claude;
     private readonly ClaudeCodeFiles _files;
     private readonly ClaudeCodeStore _code;
@@ -431,7 +432,8 @@ public sealed class PanelTests : IDisposable
         _codexHome = Path.Combine(_root, "codex");
         Directory.CreateDirectory(_codexHome);
         _codex = new AccountStore(_codexHome, Path.Combine(_root, "data"));
-        _claude = new ClaudeStore(Path.Combine(_root, "data", "claude"), () => null);
+        _desktopFiles = new ClaudeFiles(Path.Combine(_root, "claude-app"));
+        _claude = new ClaudeStore(Path.Combine(_root, "data", "claude"), () => Directory.Exists(_desktopFiles.Dir) ? _desktopFiles : null);
         _files = new ClaudeCodeFiles(Path.Combine(_root, ".claude"), Path.Combine(_root, ".claude.json"));
         _code = new ClaudeCodeStore(Path.Combine(_root, "data", "claude-code"), () => _files);
         _codexUsage = new UsageMonitor(UsageHttp.CodexSource(_codex, _ => Task.FromResult(new UsageResponse(200, Encoding.UTF8.GetBytes(
@@ -553,15 +555,43 @@ public sealed class PanelTests : IDisposable
             Assert.Equal(3, page.Items.Count);
 
             // 이름에 이미 들어 있는 이메일은 되풀이해 적지 않는다
-            Assert.Equal(("회사 계정", "dev@example.com", "team", false), (first.Name, first.Detail, first.Plan, first.Active));
-            Assert.Equal(("me@example.com", null, true), (second.Name, second.Detail, second.Active));
-            Assert.NotNull(first.Click);
-            Assert.Null(second.Click);
+            Assert.Equal(("me@example.com", null, true), (first.Name, first.Detail, first.Active));
+            Assert.Equal(("회사 계정", "dev@example.com", "team", false), (second.Name, second.Detail, second.Plan, second.Active));
+            Assert.Null(first.Click);
+            Assert.NotNull(second.Click);
             Assert.NotNull(first.More);
             Assert.NotNull(second.More);
-            Assert.Equal(("주간", 92), (first.Bars[0].Label, first.Bars[0].Percent));
+            Assert.Equal(("주간", 92), (second.Bars[0].Label, second.Bars[0].Percent));
             Assert.NotEqual(first.Tint, second.Tint);
             Assert.NotNull(page.Updated);
+        });
+    }
+
+    [Fact]
+    public void Each_group_shows_its_active_account_first_and_keeps_other_accounts_in_registration_order()
+    {
+        foreach (var name in new[] { "A", "B", "C" })
+        {
+            SignInCodex($"{name}@example.com", $"acc-{name}");
+            _codex.RegisterCurrent(name);
+            _claude.Register($"uuid-{name}", null, name);
+        }
+        Directory.CreateDirectory(_desktopFiles.Dir);
+        File.WriteAllText(_desktopFiles.ConfigPath, """{"lastKnownAccountUuid":"uuid-B","oauth:tokenCacheV2":"test"}""");
+
+        WithApp(app =>
+        {
+            var items = app.MainPage().Items;
+            Assert.Equal("Codex", Assert.IsType<PanelHeading>(items[0]).Text);
+            Assert.Equal("Claude", Assert.IsType<PanelHeading>(items[4]).Text);
+            var cards = items.OfType<PanelCard>().ToArray();
+            Assert.Equal([("C", true), ("A", false), ("B", false), ("B", true), ("A", false), ("C", false)],
+                cards.Select(card => (card.Name, card.Active)));
+
+            SignInCodex("A@example.com", "acc-A");
+            var after = app.MainPage().Items.OfType<PanelCard>().ToArray();
+            Assert.Equal(["A", "B", "C", "B", "A", "C"], after.Select(card => card.Name));
+            Assert.Equal(cards[0].Tint, after[2].Tint);
         });
     }
 

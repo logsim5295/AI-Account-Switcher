@@ -216,16 +216,19 @@ internal sealed class TrayApp : ApplicationContext
         List<PanelItem> items, string app, IReadOnlyList<Account> accounts, Account? active, UsageMonitor usage, DateTimeOffset now,
         Func<Account, Task> onClick, Action<string, string> rename, Action<string> remove)
     {
+        // 등록 순서로 카드 색을 정하고, 사용 중인 카드만 이 구역 맨 앞에 넣는다.
+        var groupStart = items.Count;
         for (var i = 0; i < accounts.Count; i++)
         {
             var account = accounts[i];
+            var isActive = account == active;
             var (bars, note) = UsageFormat.Bars(usage.Get(account.Id), now, usage.RetryAt(account.Id));
             var showEmail = !string.IsNullOrEmpty(account.Email) && !account.Name.Contains(account.Email, StringComparison.OrdinalIgnoreCase);
             var showPlan = !string.IsNullOrEmpty(account.Plan) && !account.Name.Contains($"({account.Plan})", StringComparison.OrdinalIgnoreCase);
-            items.Add(new PanelCard(
-                account.Name, showEmail ? account.Email : null, showPlan ? account.Plan : null, account == active,
+            items.Insert(isActive ? groupStart : items.Count, new PanelCard(
+                account.Name, showEmail ? account.Email : null, showPlan ? account.Plan : null, isActive,
                 Palette[i % Palette.Length], bars, note,
-                account == active ? null : Act(async () => await onClick(account)),
+                isActive ? null : Act(async () => await onClick(account)),
                 _busy ? null : () => _flyout.Go(() => AccountPage(account, app, rename, remove))));
         }
     }
