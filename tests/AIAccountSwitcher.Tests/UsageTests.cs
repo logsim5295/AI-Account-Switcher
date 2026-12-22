@@ -721,6 +721,26 @@ public sealed class PanelTests : IDisposable
     }
 
     [Fact]
+    public void Creating_the_tray_panel_does_not_register_the_test_host_at_startup()
+    {
+        WithApp(app => app.SettingsPage());
+
+        Assert.False(new PanelSettings(Path.Combine(_codex.DataDir, "settings.json")).AutoStartSet);
+    }
+
+    [Theory]
+    [InlineData(false, null, true)]
+    [InlineData(true, null, false)]
+    [InlineData(true, "\"C:\\Apps\\AI Account Switcher.exe\"", false)]
+    [InlineData(true, "C:\\Apps\\testhost.exe", true)]
+    [InlineData(true, "\"D:\\Old\\AI Account Switcher.exe\"", true)]
+    public void Start_with_windows_defaults_to_on_and_only_repairs_existing_entries(
+        bool initialized, string? command, bool shouldRegister)
+    {
+        Assert.Equal(shouldRegister, TrayApp.ShouldRegisterAutoStart(initialized, command, @"C:\Apps\AI Account Switcher.exe"));
+    }
+
+    [Fact]
     public void Settings_remember_that_start_with_windows_was_turned_on_once()
     {
         var path = Path.Combine(_root, "data", "settings.json");

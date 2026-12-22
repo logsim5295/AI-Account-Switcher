@@ -3,8 +3,11 @@ namespace AIAccountSwitcher;
 internal static class Program
 {
     [STAThread]
-    private static void Main()
+    private static void Main(string[] args)
     {
+        if (UpdateInstaller.TryApply(args))
+            return;
+
         // Claude 안에서 시작됐으면 탐색기를 거쳐 밖에서 다시 시작한다
         if (RelaunchOutsideClaude())
             return;
@@ -42,6 +45,9 @@ internal static class Program
             new UsageSource(() => code.Accounts, code.Stamp, code.Bearer, UsageHttp.FetchClaudeAsync, UsageFormat.ParseClaude),
             cache: usageCache, scope: "claude-code");
         using var app = new TrayApp(codex, codexUsage, claude, claudeUsage, code, codeUsage, UsageHttp.FetchClaudeProfileAsync);
+        app.InitializeAutoStart();
+        UpdateInstaller.SignalStartup(args);
+        app.StartUpdateCheck();
         Application.Run(app);
         AppLog.Write("[종료]");
     }

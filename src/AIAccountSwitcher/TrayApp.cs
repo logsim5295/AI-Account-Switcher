@@ -7,7 +7,7 @@ using Microsoft.Win32;
 namespace AIAccountSwitcher;
 
 /// <summary>알림 영역 아이콘과 패널. Codex · Claude · Claude Code 계정의 전환 · 등록 · 관리를 여기서 한다.</summary>
-internal sealed class TrayApp : ApplicationContext
+internal sealed partial class TrayApp : ApplicationContext
 {
     private const string Title = "AI 계정 전환";
     private const string AppName = "AIAccountSwitcher";
@@ -97,20 +97,6 @@ internal sealed class TrayApp : ApplicationContext
         _settings = new PanelSettings(Path.Combine(codex.DataDir, "settings.json"));
         _flyout = new Flyout(_settings);
 
-        // Windows 시작 시 실행은 처음 한 번 기본으로 켠다. 그 뒤에 끈 선택은 건드리지 않는다.
-        if (!_settings.AutoStartSet)
-        {
-            try
-            {
-                SetAutoStart(true);
-                _settings.AutoStartSet = true;
-            }
-            catch (Exception ex) when (ex is System.Security.SecurityException or UnauthorizedAccessException or IOException)
-            {
-                AppLog.Write($"[설정] Windows 시작 시 실행 기본 등록 실패 {ex.Message}");
-            }
-        }
-
         // 왼쪽 · 오른쪽 어느 쪽으로 눌러도 패널을 연다
         _tray = new NotifyIcon { Visible = true };
         _tray.MouseUp += (_, e) =>
@@ -129,6 +115,8 @@ internal sealed class TrayApp : ApplicationContext
     {
         if (disposing)
         {
+            _updateLifetime.Cancel();
+            _updateLifetime.Dispose();
             _timer.Dispose();
             _tray.Visible = false;
             _tray.Icon?.Dispose();
@@ -199,13 +187,16 @@ internal sealed class TrayApp : ApplicationContext
         if (items.Count == 0)
             items.Add(new PanelNote("등록한 계정이 없습니다. 아래에서 계정을 추가해 주세요."));
 
+        if (_available != null && !_installing)
+            items.Insert(0, UpdateRow());
+
         return new PanelPage(
             Title, false, items,
             [
                 new PanelButton(Glyph.Refresh, "사용량 새로 고침", async () => await RefreshUsageAsync(force: true)),
                 new PanelButton(Glyph.Settings, "설정", () => _flyout.Go(SettingsPage)),
             ],
-            _busy ? "계정을 바꾸는 중입니다..." : null,
+            _installing ? "업데이트를 설치하는 중입니다..." : _busy ? "계정을 바꾸는 중입니다..." : null,
             UpdatedText(now),
             // 계정이 많아 카드를 스크롤해도 계정 추가는 패널 아래에 남는다
             [new PanelDivider(), new PanelRow(Glyph.Add, "계정 추가", Click: _busy ? null : () => _flyout.Go(AddPage))]);
@@ -270,9 +261,10 @@ internal sealed class TrayApp : ApplicationContext
                 new PanelDivider(),
                 new PanelRow(Glyph.Info, ProductName, $"버전 {AppVersion}"),
                 new PanelRow(Glyph.Link, "GitHub 에서 보기", Click: Close(() => Open(RepoUrl))),
-                new PanelRow(Glyph.Download, "최신 버전 받기", Click: Close(() => Open($"{RepoUrl}/releases/latest"))),
+                UpdateRow(),
+                new PanelRow(Glyph.Link, "릴리스 노트 및 직접 다운로드", Click: Close(() => Open($"{RepoUrl}/releases/latest"))),
                 new PanelDivider(),
-                new PanelRow(Glyph.Quit, "프로그램 종료", Click: Close(ExitThread)),
+                new PanelRow(Glyph.Quit, "프로그램 종료", Click: _installing ? null : Close(ExitThread)),
             ],
             []);
     }
@@ -1088,7 +1080,11 @@ internal sealed class TrayApp : ApplicationContext
 
     // ───────────── 창 · 설정 ─────────────
 
-    private void Notify(string text) => _tray.ShowBalloonTip(BalloonMs, Title, text, ToolTipIcon.Info);
+    private void Notify(string text)
+    {
+        _updateBalloon = false;
+        _tray.ShowBalloonTip(BalloonMs, Title, text, ToolTipIcon.Info);
+    }
 
     // 트레이 프로그램은 주 창이 없어 메시지 창이 뒤에 깔린다. 맨 위 창을 주인으로 삼는다.
     private static bool Confirm(string text)
@@ -1150,13 +1146,44 @@ internal sealed class TrayApp : ApplicationContext
         return name.Length > 0 ? name : null;
     }
 
-    private static bool IsAutoStart()
+    // 실제 앱의 진입점에서만 호출한다. 패널을 생성하는 테스트가 시작 프로그램을 바꾸면 안 된다.
+    internal void InitializeAutoStart()
+    {
+        try
+        {
+            if (!ShouldRegisterAutoStart(_settings.AutoStartSet, AutoStartCommand(), Environment.ProcessPath))
+                return;
+
+            SetAutoStart(true);
+            if (!_settings.AutoStartSet)
+                _settings.AutoStartSet = true;
+        }
+        catch (Exception ex) when (ex is System.Security.SecurityException or UnauthorizedAccessException or IOException)
+        {
+            AppLog.Write($"[설정] Windows 시작 시 실행 기본 등록 실패 {ex.Message}");
+        }
+    }
+
+    // 처음에는 켜고, 이후에는 등록된 경로만 갱신한다. 사용자가 등록을 해제한 경우는 그대로 둔다.
+    internal static bool ShouldRegisterAutoStart(bool initialized, string? command, string? path)
+    {
+        if (string.IsNullOrEmpty(path))
+            return false;
+        if (!initialized)
+            return true;
+        return !string.IsNullOrWhiteSpace(command) && !MatchesAutoStartPath(command, path);
+    }
+
+    private static bool MatchesAutoStartPath(string? command, string? path) =>
+        !string.IsNullOrEmpty(path) && string.Equals(command?.Trim().Trim('"'), path, StringComparison.OrdinalIgnoreCase);
+
+    private static string? AutoStartCommand()
     {
         using var key = Registry.CurrentUser.OpenSubKey(RunKey);
-        return key?.GetValue(AppName) is string command
-               && Environment.ProcessPath is { } path
-               && command.Contains(path, StringComparison.OrdinalIgnoreCase);
+        return key?.GetValue(AppName) as string;
     }
+
+    private static bool IsAutoStart() => MatchesAutoStartPath(AutoStartCommand(), Environment.ProcessPath);
 
     private static void SetAutoStart(bool on)
     {

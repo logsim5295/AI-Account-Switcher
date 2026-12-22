@@ -77,7 +77,7 @@ Codex(데스크톱 앱 · CLI), Claude 데스크톱 앱, 터미널 Claude Code �
 | `등록 안 된 로그인` 카드 | 등록 안 된 계정으로 로그인돼 있을 때만 보인다 |
 | 계정 추가 | 지금 로그인을 보관하고 로그인 화면(Claude Code 는 터미널)을 연다 |
 | 위쪽의 새로 고침 | 모든 계정의 사용량을 지금 다시 받는다 |
-| 위쪽의 설정 | Windows 시작 시 실행(처음 실행할 때 켜진다), 화면 모드(Windows 설정 따름 · 밝게 · 어둡게), 데이터 폴더 열기, 버전과 GitHub 주소, 프로그램 종료 |
+| 위쪽의 설정 | Windows 시작 시 실행(처음 실행할 때 켜진다), 화면 모드(Windows 설정 따름 · 밝게 · 어둡게), 데이터 폴더 열기, 버전과 업데이트 확인, GitHub 주소, 프로그램 종료 |
 
 패널은 바깥을 누르거나 Esc 를 누르면 닫힌다. 화살표 키와 Enter 로도 고를 수 있다.
 계정이 많아 화면 높이를 넘으면 카드만 마우스 휠로 넘어가고, 위쪽 머리줄과 맨 아래 `계정 추가` 는 제자리에 남는다.
@@ -88,6 +88,18 @@ Codex(데스크톱 앱 · CLI), Claude 데스크톱 앱, 터미널 Claude Code �
 아이콘에 마우스를 올리면 서비스마다 지금 계정과 사용량이 보인다. 계정에 5시간 창이 없으면 주간 창만 보인다. Claude 계정에 모델 하나에만 걸린 주간 한도가 있으면(예: Fable) 그 사용률도 옆에 적는다.
 
 ## 동작 방식
+
+### 업데이트
+
+Windows에 로그인해 자동으로 실행하거나 직접 앱을 열면 GitHub에서 최신 정식 버전을 확인한다.
+현재 버전보다 새 버전이 있으면 Windows 알림이 뜬다. 알림을 누르면 현재 버전과 새 버전, 다운로드 크기를 확인할 수 있다.
+
+- `예`를 선택하면 실행 파일을 내려받아 크기, SHA-256, 제품과 버전을 확인한 뒤 같은 위치에 설치하고 이 프로그램만 다시 시작한다.
+- `아니요`를 선택하거나 알림을 닫으면 파일을 받지 않는다. 나중에 트레이의 **설정 → 지금 업데이트**에서 다시 선택할 수 있다.
+- **설정 → 업데이트 확인**으로 직접 확인할 수도 있다. 네트워크에 연결되지 않아도 계정 전환은 계속 사용할 수 있다.
+
+자동 업데이트에는 실행 파일이 있는 폴더의 쓰기 권한이 필요하다. 이전 파일은 같은 폴더에 `.previous.exe`를 붙여 보관한다.
+새 실행 파일을 시작하지 못하면 이전 파일을 복원한다. 직접 설치하려면 **설정 → 릴리스 노트 및 직접 다운로드**를 연다.
 
 ### Codex
 
@@ -185,7 +197,8 @@ Claude 쪽 방식은 [SnlperStripes/claude-account-switcher](https://github.com/
 | `%USERPROFILE%\.ai-account-switcher\usage.json` | 마지막으로 읽은 사용량. 퍼센트와 시각만 담고, 다시 띄운 직후에 보인다 |
 | `%USERPROFILE%\.ai-account-switcher\switcher.log` | 동작 기록. 토큰 값은 적지 않는다 |
 
-네트워크는 사용량과 Claude · Claude Code 계정 정보 조회에만 쓴다. 토큰은 위 표의 주소로만 나가고, 다른 주소로 넘기는 응답은 따라가지 않는다.
+계정 정보와 사용량 조회에 쓰는 토큰은 위 표의 서비스 주소로만 나가고, 다른 주소로 넘기는 응답은 따라가지 않는다.
+업데이트 확인과 다운로드는 GitHub에 별도로 요청하며 계정 정보나 로그인 토큰을 보내지 않는다.
 보관한 사본은 다른 PC 나 다른 Windows 사용자로 옮기면 풀리지 않는다.
 Claude 의 토큰은 풀어서 디스크에 적지 않는다. 사용량을 물을 때 메모리에서만 푼다.
 
@@ -257,4 +270,7 @@ dotnet publish src\AIAccountSwitcher\AIAccountSwitcher.csproj -c Release -r win-
 | `src\AIAccountSwitcher\ClaudeProcesses.cs` | 실행 중인 Claude 와 터미널 Claude Code 를 찾고 끝낸다. Claude 는 다시 켠다 |
 | `src\AIAccountSwitcher\Usage.cs` | 사용량 조회 · 해석 · 조회 주기 |
 | `src\AIAccountSwitcher\TrayApp.cs` | 알림 영역 아이콘, 패널에 보일 내용, 전환 · 등록 동작 |
+| `src\AIAccountSwitcher\TrayApp.Updates.cs` | 새 버전 알림과 업데이트 확인 창 |
+| `src\AIAccountSwitcher\UpdateClient.cs` | GitHub 릴리스 조회, 다운로드와 파일 검증 |
+| `src\AIAccountSwitcher\UpdateInstaller.cs` | 실행 파일 교체, 재시작과 복구 |
 | `src\AIAccountSwitcher\Flyout.cs` | 패널 창. 카드 · 막대 그리기, 밝은 · 어두운 색, 마우스 · 키보드 |
