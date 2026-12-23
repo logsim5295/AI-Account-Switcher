@@ -10,7 +10,5 @@ jobs:
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v7
-      - uses: actions/setup-dotnet@v6
-        with:
-          dotnet-version: 10.0.x
-      - run: dotnet test AIAccountSwitcher.slnx -c Release
+      - run: rustup toolchain install stable --profile minimal --no-self-update
+      - run: cargo test --locked

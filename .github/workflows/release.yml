@@ -15,17 +15,27 @@ jobs:
       TAG: ${{ github.ref_name }}
     steps:
       - uses: actions/checkout@v7
-      - uses: actions/setup-dotnet@v6
-        with:
-          dotnet-version: 10.0.x
-      - run: dotnet test AIAccountSwitcher.slnx -c Release
+      - run: rustup toolchain install stable --profile minimal --no-self-update
 
-      # .NET 런타임을 따로 깔지 않아도 도는 단일 exe
-      - name: Publish
+      # 버전은 태그를 따른다. exe 의 버전 정보가 태그와 다르면 업데이트 기능이 그 파일을 받아들이지 않는다.
+      - name: Set version
         shell: pwsh
         run: |
           $version = $env:TAG.TrimStart('v')
-          dotnet publish src/AIAccountSwitcher/AIAccountSwitcher.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:EnableCompressionInSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:DebugType=none "-p:Version=$version" -o publish
+          if ($version -notmatch '^\d+\.\d+\.\d+$') { throw "태그는 v1.2.3 모양이어야 합니다: $env:TAG" }
+          $text = [IO.File]::ReadAllText('Cargo.toml')
+          $text = ([regex]'(?m)^version = "[^"]*"').Replace($text, "version = `"$version`"", 1)
+          [IO.File]::WriteAllText('Cargo.toml', $text)
+
+      - run: cargo test
+
+      # 런타임을 따로 깔지 않아도 도는 단일 exe
+      - name: Build
+        shell: pwsh
+        run: |
+          cargo build --release
+          New-Item -ItemType Directory -Force publish | Out-Null
+          Copy-Item target/release/AIAccountSwitcher.exe publish/AIAccountSwitcher.exe
           $hash = (Get-FileHash publish/AIAccountSwitcher.exe -Algorithm SHA256).Hash.ToLower()
           "$hash  AIAccountSwitcher.exe" | Out-File publish/SHA256SUMS.txt -Encoding ascii
 
