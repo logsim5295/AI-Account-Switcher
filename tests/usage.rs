@@ -197,6 +197,19 @@ fn describe_shows_percent_and_reset_time() {
 }
 
 #[test]
+fn describe_names_the_weekday_of_a_later_reset() {
+    // 시간대가 어디든 같은 날이 되게 이 PC 의 정오로 잡는다
+    use chrono::TimeZone;
+    let noon = |day| chrono::Local.with_ymd_and_hms(2026, 12, day, 12, 0, 0).unwrap().fixed_offset();
+    let window = |reset| Some(usage::UsageWindow::new(17.0, 604800, Some(reset)));
+
+    for (day, expected) in [(21, "12/21 (월) 12:00"), (26, "12/26 (토) 12:00"), (27, "12/27 (일) 12:00")] {
+        let snapshot = UsageSnapshot::new(UsageState::Ok, None, window(noon(day)), noon(20));
+        assert_eq!(Some(format!("주간 17% ({expected} 초기화)")), usage::describe(Some(&snapshot), noon(20), true));
+    }
+}
+
+#[test]
 fn describe_shows_zero_after_window_reset() {
     let windows = usage::parse(&ok(42, 17).body.unwrap(), start()).unwrap();
     let snapshot = UsageSnapshot::new(UsageState::Ok, windows.primary, None, start());

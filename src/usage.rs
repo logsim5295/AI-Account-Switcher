@@ -7,7 +7,7 @@ use std::rc::Rc;
 use std::sync::{Arc, OnceLock};
 use std::time::Duration;
 
-use chrono::TimeZone;
+use chrono::{Datelike, TimeZone};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
@@ -261,12 +261,18 @@ fn window_label(window: &UsageWindow) -> String {
     }
 }
 
-// 오늘이면 시각만, 아니면 날짜까지 적는다. Windows 의 날짜 구분 글자 설정과 상관없이 같은 모양이다.
+const WEEKDAYS: [&str; 7] = ["월", "화", "수", "목", "금", "토", "일"];
+
+// 오늘이면 시각만, 아니면 날짜와 요일까지 적는다. Windows 의 날짜 구분 글자 설정과 상관없이 같은 모양이다.
 fn reset_text(window: &UsageWindow, now: Time) -> Option<String> {
     let reset = window.reset_at.filter(|&reset| reset > now)?;
     let local = reset.with_timezone(&chrono::Local);
-    let today = local.date_naive() == now.with_timezone(&chrono::Local).date_naive();
-    Some(local.format(if today { "%H:%M" } else { "%-m/%-d %H:%M" }).to_string())
+    let time = local.format("%H:%M");
+    if local.date_naive() == now.with_timezone(&chrono::Local).date_naive() {
+        return Some(time.to_string());
+    }
+    let weekday = WEEKDAYS[local.weekday().num_days_from_monday() as usize];
+    Some(format!("{} ({weekday}) {time}", local.format("%-m/%-d")))
 }
 
 fn read_window(limit: &Value, name: &str, now: Time) -> Option<UsageWindow> {
