@@ -226,11 +226,7 @@ impl Flyout {
         let bounds = {
             let mut state = self.state.borrow_mut();
             let mut layout = Layout::new(page, theme, scale);
-            if let Some(old) = state.layout.as_ref().filter(|_| !reset) {
-                // 자리가 줄었으면 사라진 자리를 가리키지 않게 한다
-                layout.focus = old.focus.filter(|&index| index < layout.zones().len());
-                layout.set_scroll(old.scroll());
-            }
+            let kept = state.layout.as_ref().filter(|_| !reset).map(|old| (old.focus, old.scroll()));
 
             // 화면 아래쪽 아이콘이면 아래 끝에, 위쪽이면 위 끝에 붙인다. 길면 화면 높이까지만 쓰고 스크롤한다.
             let area = state.area;
@@ -241,6 +237,13 @@ impl Flyout {
             let x = (state.anchor - width / 2).clamp(left, left.max(area.right() - gap - width));
             let y = if state.from_bottom { area.bottom() - gap - height } else { area.y + gap };
             layout.set_height(height);
+
+            // 스크롤은 높이를 정한 뒤에 옮긴다. 그 전에는 본문이 다 보이는 것으로 쳐서 0 으로 돌아간다.
+            if let Some((focus, scroll)) = kept {
+                // 자리가 줄었으면 사라진 자리를 가리키지 않게 한다
+                layout.focus = focus.filter(|&index| index < layout.zones().len());
+                layout.set_scroll(scroll);
+            }
             state.layout = Some(layout);
             Rect::new(x, y, width, height)
         };
