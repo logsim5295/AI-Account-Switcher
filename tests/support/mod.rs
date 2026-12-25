@@ -51,9 +51,19 @@ pub fn local_time(time: Time) -> String {
     time.with_timezone(&chrono::Local).format("%H:%M").to_string()
 }
 
-/// 이 PC 의 시간대로 본 "M/d HH:mm".
+/// 이 PC 의 시간대로 본 "M/d (요일) HH:mm".
 pub fn local_day_time(time: Time) -> String {
-    time.with_timezone(&chrono::Local).format("%-m/%-d %H:%M").to_string()
+    let local = time.with_timezone(&chrono::Local);
+    let weekday = match local.format("%a").to_string().as_str() {
+        "Mon" => "월",
+        "Tue" => "화",
+        "Wed" => "수",
+        "Thu" => "목",
+        "Fri" => "금",
+        "Sat" => "토",
+        _ => "일",
+    };
+    format!("{} ({weekday}) {}", local.format("%-m/%-d"), local.format("%H:%M"))
 }
 
 fn encode(text: &str) -> String {
