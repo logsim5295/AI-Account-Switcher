@@ -15,7 +15,7 @@ use ai_account_switcher::tray_app::{should_register_auto_start, App};
 use ai_account_switcher::usage::{
     self, Fetch, UsageBar, UsageMonitor, UsageResponse, UsageSnapshot, UsageState, UsageWindow,
 };
-use support::{days, hours, local_day_time, local_time, make_auth, start, TempRoot};
+use support::{days, hours, local_day_time, make_auth, start, TempRoot};
 
 // 미리 보기 그림을 남길 폴더. 주어졌을 때만 남긴다.
 const PREVIEW_DIR_VARIABLE: &str = "AI_SWITCHER_PREVIEW_DIR";
@@ -146,7 +146,7 @@ fn bars_list_every_window_with_its_reset_time() {
 
     let (bars, note) = usage::bars(Some(&snapshot), start(), None);
 
-    let today = local_time(start() + hours(1));
+    let soon = local_day_time(start() + hours(1));
     let later = local_day_time(start() + days(3));
     let bar = |label: &str, percent, reset: &str| UsageBar {
         label: label.to_owned(),
@@ -154,7 +154,7 @@ fn bars_list_every_window_with_its_reset_time() {
         reset: Some(reset.to_owned()),
     };
     assert!(note.is_none());
-    assert_eq!(vec![bar("5시간", 42, &today), bar("주간", 17, &later), bar("Fable 주간", 74, &later)], bars);
+    assert_eq!(vec![bar("5시간", 42, &soon), bar("주간", 17, &later), bar("Fable 주간", 74, &later)], bars);
 }
 
 #[test]

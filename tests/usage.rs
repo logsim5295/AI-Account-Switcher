@@ -190,22 +190,30 @@ fn describe_shows_percent_and_reset_time() {
 
     let text = usage::describe(Some(&snapshot), start(), true).unwrap();
 
-    let reset_today = local_time(start() + hours(1));
+    let reset_soon = local_day_time(start() + hours(1));
     let reset_later = local_day_time(start() + days(3));
-    assert_eq!(format!("5시간 42% ({reset_today} 초기화)  ·  주간 17% ({reset_later} 초기화)"), text);
+    assert_eq!(format!("5시간 42% ({reset_soon} 초기화)  ·  주간 17% ({reset_later} 초기화)"), text);
     assert!(reset_later.contains('/'));
 }
 
 #[test]
-fn describe_names_the_weekday_of_a_later_reset() {
-    // 시간대가 어디든 같은 날이 되게 이 PC 의 정오로 잡는다
+fn describe_names_the_date_and_weekday_of_every_reset() {
+    // 시간대가 어디든 같은 날이 되게 이 PC 의 시각으로 잡는다
     use chrono::TimeZone;
-    let noon = |day| chrono::Local.with_ymd_and_hms(2026, 12, day, 12, 0, 0).unwrap().fixed_offset();
+    let at = |day, hour| chrono::Local.with_ymd_and_hms(2026, 12, day, hour, 0, 0).unwrap().fixed_offset();
     let window = |reset| Some(usage::UsageWindow::new(17.0, 604800, Some(reset)));
+    let now = at(20, 12);
 
-    for (day, expected) in [(21, "12/21 (월) 12:00"), (26, "12/26 (토) 12:00"), (27, "12/27 (일) 12:00")] {
-        let snapshot = UsageSnapshot::new(UsageState::Ok, None, window(noon(day)), noon(20));
-        assert_eq!(Some(format!("주간 17% ({expected} 초기화)")), usage::describe(Some(&snapshot), noon(20), true));
+    // 오늘 초기화되어도 날짜와 요일을 적는다
+    let cases = [
+        (at(20, 18), "12/20 (일) 18:00"),
+        (at(21, 12), "12/21 (월) 12:00"),
+        (at(26, 12), "12/26 (토) 12:00"),
+        (at(27, 12), "12/27 (일) 12:00"),
+    ];
+    for (reset, expected) in cases {
+        let snapshot = UsageSnapshot::new(UsageState::Ok, None, window(reset), now);
+        assert_eq!(Some(format!("주간 17% ({expected} 초기화)")), usage::describe(Some(&snapshot), now, true));
     }
 }
 

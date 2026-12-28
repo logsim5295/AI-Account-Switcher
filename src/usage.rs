@@ -263,16 +263,12 @@ fn window_label(window: &UsageWindow) -> String {
 
 const WEEKDAYS: [&str; 7] = ["월", "화", "수", "목", "금", "토", "일"];
 
-// 오늘이면 시각만, 아니면 날짜와 요일까지 적는다. Windows 의 날짜 구분 글자 설정과 상관없이 같은 모양이다.
+// 오늘 초기화되어도 날짜와 요일까지 적는다. Windows 의 날짜 구분 글자 설정과 상관없이 같은 모양이다.
 fn reset_text(window: &UsageWindow, now: Time) -> Option<String> {
     let reset = window.reset_at.filter(|&reset| reset > now)?;
     let local = reset.with_timezone(&chrono::Local);
-    let time = local.format("%H:%M");
-    if local.date_naive() == now.with_timezone(&chrono::Local).date_naive() {
-        return Some(time.to_string());
-    }
     let weekday = WEEKDAYS[local.weekday().num_days_from_monday() as usize];
-    Some(format!("{} ({weekday}) {time}", local.format("%-m/%-d")))
+    Some(format!("{} ({weekday}) {}", local.format("%-m/%-d"), local.format("%H:%M")))
 }
 
 fn read_window(limit: &Value, name: &str, now: Time) -> Option<UsageWindow> {
